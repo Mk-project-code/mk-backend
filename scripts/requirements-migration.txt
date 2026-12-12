@@ -1,0 +1,6 @@
+# Extra deps for scripts/migrate_to_mssql.py only - install these on TOP of
+# mk-backend's normal requirements.txt in a throwaway venv for the one-off
+# migration run, then discard it. Needs BOTH drivers simultaneously (reads
+# from Postgres, writes to Azure SQL), unlike the app itself post-cutover,
+# which only ever needs pyodbc.
+psycopg2-binary==2.9.9

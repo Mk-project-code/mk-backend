@@ -1,0 +1,67 @@
+# ── API ──────────────────────────────────────────────────────────────────
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+# Azure SQL / SQL Server driver (was psycopg2-binary under Postgres) -
+# needs Microsoft's ODBC Driver 18 for SQL Server installed at the OS
+# level too, see Dockerfile.
+pyodbc==5.1.0
+pydantic==2.7.1
+pydantic-settings==2.2.1
+# Backs pydantic's EmailStr (see app/schemas.py's Signup/Signin/InviteStaff
+# request bodies) - previously an undeclared transitive dependency pulled
+# in by something else in this tree, now pinned explicitly since it's a
+# real requirement of this app's own validation, not incidental.
+email-validator==2.3.0
+SQLAlchemy==2.0.30
+python-dotenv==1.0.1
+# Required by FastAPI's UploadFile/Form parsing - used by the scraping
+# controls' catalogue-sheet upload endpoint (routers/admin_scraping.py).
+python-multipart==0.0.20
+# SendGrid's v3 Mail Send API is a plain HTTPS POST (app/email_utils.py) -
+# httpx over the full sendgrid SDK since that's all this app needs from it.
+httpx==0.28.1
+# Brand-uploaded product photos (app/blob_storage.py, routers/
+# brand_products.py's upload_product_image) - same Azure account family as
+# the DB (app/config.py's database_url), not a second cloud provider.
+azure-storage-blob==12.19.1
+# Real Web Push (app/push.py) for the brand portal's notification bell -
+# handles VAPID signing + the actual push send to whichever browser push
+# service (FCM, Mozilla autopush, ...) owns a given subscription endpoint.
+# No third-party account needed, unlike blob storage - VAPID is a
+# self-generated key pair (see docs/VAPID_KEYS.md).
+pywebpush==2.0.1
+# FCM push to the driver app's native notification tray (app/fcm.py) -
+# new delivery offers. Uses the HTTP v1 API (the legacy server-key API
+# Google shut down in June 2024) via a service account, so this is the
+# real admin SDK rather than a raw httpx call like directions.py's Routes
+# API - FCM v1 needs a signed OAuth2 token per request, which this
+# library already handles.
+firebase-admin==6.5.0
+
+# ── Search ───────────────────────────────────────────────────────────────
+# Typo-tolerant product search fallback (routers/products.py). Azure SQL
+# has no pg_trgm-style fuzzy index, so this scores candidates in Python
+# instead - only runs when the literal ILIKE search already came up empty.
+# C-accelerated, no heavy ML dependency.
+rapidfuzz==3.9.6
+
+# ── Auth ─────────────────────────────────────────────────────────────────
+# Customer + staff password hashing (see routers/auth.py, routers/staff_auth.py).
+# bcrypt is pinned <4.1 - passlib 1.7.4 (unmaintained since 2020) crashes
+# its own backend self-test against bcrypt>=4.1's stricter ValueError
+# behavior (see https://github.com/pyca/bcrypt/issues/684).
+passlib==1.7.4
+bcrypt==4.0.1
+# Signed bearer tokens for both customer + staff auth (see app/security.py).
+PyJWT==2.9.0
+# Verifies a Google ID token's signature/audience/expiry server-side (see
+# routers/auth.py's POST /auth/google) - Google's own library, not a raw
+# JWT decode, since it also fetches/caches Google's current signing keys.
+google-auth==2.35.0
+
+# ── Delivery ─────────────────────────────────────────────────────────────
+# Explicit CA bundle for Nominatim geocoding calls (app/geocoding.py) -
+# was already present transitively, now a direct pin since geocoding.py
+# depends on it by name to fix local dev machines with no system CA trust
+# store wired up.
+certifi==2024.8.30

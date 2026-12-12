@@ -1,0 +1,21 @@
+name: Deploy backend
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            cd /opt/montkailash/mk-backend
+            git pull --ff-only
+            cd /opt/montkailash
+            docker compose build mk-backend
+            docker compose up -d --no-deps mk-backend
